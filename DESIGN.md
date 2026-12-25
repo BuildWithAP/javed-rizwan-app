@@ -27,6 +27,9 @@ Display 44–84 / 700, page title 36, section 22, card title 17, body 16, small 
 ## Shape
 Controls 10px, cards 18px, sheets 26px, buttons fully round. Cards are mist on white, with no shadow. Shadows only on things that float.
 
+## Visit stops
+Turnaround is a line of stops: Arrive, Check in, Chair, Café, Bill, Leave. Each dial fills with the average time; the black mark is the aim. A tapped stop opens its times through the day, with the aim as a dashed line.
+
 ## Motion
 Buttons shrink slightly when pressed (160ms). Sheets rise (280ms, 360ms on phone). Notices drop in. The booking tick draws itself once. Calendar and tables never move. Reduced-motion settings are respected.
 
