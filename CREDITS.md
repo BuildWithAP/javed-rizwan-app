@@ -15,7 +15,7 @@ From Open Beauty Facts contributors, [CC BY-SA 3.0](https://creativecommons.org/
 
 ## Café
 
-Cropped and made black and white.
+Cropped and resized.
 
 - `img/cafe/filter.jpg`: [Coffee Cappuccino](https://stocksnap.io/photo/coffee-cappuccino-A4A3935275), by Daria Nepriakhina, CC0
 - `img/cafe/capp.jpg`: [Cappuccino Breakfast](https://stocksnap.io/photo/cappuccino-breakfast-15MSMABWGU), by Oriana Ortiz, CC0

@@ -12,9 +12,13 @@ Monochrome, Apple-style. All values live at the top of `app.css`.
 | line | #DFE1E4 | Hairlines |
 | mist | #F1F2F3 | Cards, fields |
 | white | #FFFFFF | Page |
-| red | #B3261E | Small dots only: ready to bill, waiting for an answer, low stock |
+| red | #B3261E | Small dots: ready to bill, waiting for an answer, low stock, running late |
+| green | #1F7A4A | Progress bars, rating line, on target |
+| amber | #B86E00 | Slipping: over the aimed time |
 
-A slightly lighter red (#E5483D) marks waiting roles on the black demo bar. Photos are black and white. The bridal photo and shop products are the only colour pictures: products keep their real colours so people recognise them.
+Green, amber and red mark a state and always sit next to words. Text stays black or steel.
+
+A slightly lighter red (#E5483D) marks waiting roles on the black demo bar. Salon and team photos are black and white. The bridal photo, shop products and café items are in colour.
 
 ## Type
 San Francisco through the system font on Apple devices, Inter elsewhere. One family.

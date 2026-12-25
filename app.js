@@ -183,7 +183,7 @@ const DAYBOOK = {
 javed: [[630, 'm:hair-cut', 0, 'Vivek S'], [690, 'w:regular-cut', 0, 'Nimisha R'], [870, 'w:regular-cut', 0, 'Sara T'], [1020, 'm:hair-cut', 0, 'Joseph K']],
 rizwan: [[600, 'w:global-colour', 1, 'Gayathri V'], [780, 'w:root-touch-up-regular', 0, 'Reshma K'], [900, 'w:advanced-streaks-six', 0, 'Tara M'], [1080, 'm:beard-trim', 0, 'Hari P']],
 zubair: [[600, 'm:hair-cut', 0, 'Manu G'], [660, 'm:hair-cut', 0, 'Faisal A'], [750, 'm:hair-spa', 1, 'Deepak N'], [885, 'm:hair-cut', 0, 'Rohit J'], [1080, 'm:beard-styling', 0, 'Sanjay B']],
-rifakat: [[630, 'w:keratin', 0, 'Lakshmi P'], [870, 'm:hair-cut', 0, 'Ajay C'], [990, 'w:root-touch-up-premium', 0, 'Neethu S']],
+rifakat: [[630, 'w:keratin', 0, 'Lakshmi P'], [870, 'm:hair-cut', 0, 'Ajay C'], [1005, 'w:root-touch-up-premium', 0, 'Neethu S']],
 sonali: [[600, 'w:hydrafacial', 0, 'Parvathy M'], [720, 'w:cleanup', 0, 'Anu J'], [840, 'w:gold', 0, 'Maria F'], [990, 'w:vitamin-c', 0, 'Devika L']],
 sonia: [[630, 'w:pedicure-spa', 0, 'Asha D'], [720, 'w:waxing-full-arms', 0, 'Riya B'], [810, 'w:manicure-aroma', 0, 'Keerthi U'], [915, 'w:threading-full-face', 0, 'Jisha O'], [1020, 'w:pedicure-aroma', 0, 'Beena C']],
 };
@@ -213,15 +213,16 @@ m: [['Groom Classic', '₹12,000', 'Party make-up and hair setting, cut, hair sp
 const FEATURES = [
 ['base', 'Online booking', 'Service, stylist and time, with automatic assignment'],
 ['base', 'Front desk', 'Day calendar, walk-ins, check-in and services added mid-visit'],
+['base', 'Waiting and turnaround', 'Every step is timed, from the car key to the car back at the door'],
 ['base', 'Billing and payments', 'Pay online or at the desk, with a GST invoice'],
 ['base', 'Customer profiles', 'Past visits, concerns and what to recommend'],
 ['base', 'GST and accounts', 'Daily closing, sales register and tax split'],
 ['base', 'WhatsApp and email', 'Confirmations, reminders and invoices'],
 ['base', 'Roles and privacy', 'Each person sees only what their work needs'],
-['perf', 'Staff performance', 'Clients, revenue, incentive and a leaderboard for each person'],
+['perf', 'Staff performance', 'Monthly goals, clients, revenue, incentive and a leaderboard'],
 ['wallet', 'Prepaid wallet', 'Pay ₹10,000, get ₹15,000, and share it with family'],
 ['offers', 'Offers and rewards', 'Campaigns, deposits and a free service for regulars'],
-['feedback', 'Customer feedback', 'Asked after each visit, seen by the owner and the stylist'],
+['feedback', 'Customer feedback', 'Stylist, service, café and valet, asked after each visit'],
 ['bridal', 'Bridal call-back', 'Customers ask for a consultation call'],
 ['valet', 'Valet', 'Requested online, and the car comes back when the bill closes'],
 ['cafe', 'Café orders', 'Ordered from the chair and added to the bill'],
@@ -254,7 +255,7 @@ const first = n => String(n).split(' ')[0];
 
 /* ---------- state ---------- */
 const fresh = feat => ({role: 'customer', c: 'welcome', signed: false, name: 'Arjun Nair', phone: '+91 55501 20417', g: 'm', cat: 'hair', draft: newDraft(), day: 0, t: 930,
-  visit: null, old: [], walk: [], ov: {}, msgs: [], ban: null, toast: null, orders: [], cart: {}, cafe: {}, wallet: 0, tops: [], fam: 0, reward: null, offer: null, calls: [], fb: [], stars: {s: 5, v: 5, c: 5}, note: '',
+  visit: null, old: [], walk: [], ov: {}, msgs: [], ban: null, toast: null, orders: [], cart: {}, cafe: {}, wallet: 0, tops: [], fam: 0, reward: null, offer: null, calls: [], fb: [], stars: {s: 5, v: 5, c: 5, p: 5}, note: '',
   stock: Object.fromEntries(PRODUCTS.map(p => [p.id, p.stock])), pos: [], rule: 'quiet', priv: {phone: false, spend: false}, dep: true, feat: feat || Object.fromEntries(ADDONS.map(f => [f, true])),
   dt: 'day', dd: 0, sel: null, ot: 'today', st: 'today', lb: 'rev', sty: 'zubair', cl: 'me', sheet: null, ss: null, pm: 'UPI', chat: [], move: false, closedDay: false, camp: {t: 'New Year glow', d: 300}, wf: {n: '', p: '', g: 'm', s: 'm:hair-cut', y: 'any'}, inv: null, addq: '', car: 'KL 01 AB 4521', bf: {o: 'Wedding', d: '', w: 'Evening'}});
 const newDraft = () => ({items: {}, len: {}, H: 'any', S: 'any', day: null, start: null, reward: false});
@@ -277,13 +278,18 @@ function segs(v) {
   return out;
 }
 const endOf = v => { const g = segs(v); return g.length ? g[g.length - 1].end : v.start; };
+/* Sample visits that start late or run over, in minutes, so the late list has something to show */
+const LATE = {'rifakat-2': 24, 'javed-2': 9}, OVER = {'sonia-3': 25};
 function samples(day) {
   const out = [];
   SK.forEach((k, si) => DAYBOOK[k].forEach(([start, id, len, name], i) => {
     if (day && (i + si + day) % 3 === 0) return;
-    const key = `s${day}-${k}-${i}`, p = priceOf(id, len, k), dur = SVC[id].m, end = start + dur;
-    const status = S.ov[key]?.status || (day < S.day || (day === S.day && end <= S.t) ? 'closed' : day === S.day && start <= S.t ? 'inservice' : 'booked');
-    out.push({id: key, name, phone: `+91 5550${si} 1${i}0${40 + si * 7 + i}`, g: id[0], day, start, status, sample: true, disc: 0, paid: status === 'closed' ? [{m: S.ov[key]?.m || ['UPI', 'Card', 'UPI', 'Cash'][(i + si) % 4], amt: p}] : [],
+    const key = `s${day}-${k}-${i}`, p = priceOf(id, len, k), dur = SVC[id].m, o = S.ov[key] || {}, n = si + i, past = day < S.day, now = day === S.day;
+    const arr = start - [6, 3, 8, 4][n % 4], started = start + (LATE[`${k}-${i}`] ?? [0, 2, 4, 1, 3][(si * 2 + i) % 5]), fin = started + dur + (OVER[`${k}-${i}`] ?? [-2, 3, 0, 4, -4][n % 5]), billed = fin + [3, 4, 6, 2][n % 4];
+    const L = {arr, started, fin, billed, ...(n % 3 === 0 ? {key: arr - 9, parked: arr - 9 + [5, 7, 4, 6][n % 4], called: billed, door: billed + [4, 6, 8, 5][n % 4]} : {}), ...(n % 3 === 1 ? {order: started + 6, served: started + 6 + [6, 9, 12, 7][n % 4]} : {})};
+    const log = {...Object.fromEntries(Object.entries(L).filter(([, t]) => past || (now && t <= S.t))), ...o.log};
+    const status = o.status || (past || (now && S.t >= fin) ? 'closed' : now && S.t >= started ? 'inservice' : now && S.t >= arr ? 'arrived' : 'booked');
+    out.push({id: key, name, phone: `+91 5550${si} 1${i}0${40 + si * 7 + i}`, g: id[0], day, start, status, log, sample: true, disc: 0, paid: status === 'closed' ? [{m: o.m || ['UPI', 'Card', 'UPI', 'Cash'][(i + si) % 4], amt: p}] : [],
       items: [{k: 'svc', id, name: lab(id, len), p, dur, sty: k, st: 'ok'}]});
   }));
   return out;
@@ -325,6 +331,11 @@ const msg = (t, ban = true) => { S.msgs.push({t, at: tm(S.t), d: S.day}); if (ba
 const toast = (t, role) => { S.toast = {t, role}; };
 const pay = (v, m, amt) => { if (m === 'Wallet') S.wallet -= amt; v.paid.push({m, amt}); };
 
+/* ---------- step times: every action stamps the clock ---------- */
+const stamp = (v, k) => { if (v.sample) S.ov[v.id] = {...S.ov[v.id], log: {...S.ov[v.id]?.log, [k]: S.t}}; else (v.log ||= {})[k] = S.t; };
+const ovSet = (id, x) => { S.ov[id] = {...S.ov[id], ...x}; };
+const skipTo = v => { if (v.day > S.day) { S.day = v.day; S.t = 0; if (v.me) msg(`Reminder: ${v.items[0].name} at ${tm(v.start)}. Reply here to change it.`, false); } };
+
 /* ---------- actions ---------- */
 function commit(m, amt) {
   if (S.visit && S.visit.status === 'closed') { S.old.push(S.visit); S.visit = null; }
@@ -332,7 +343,7 @@ function commit(m, amt) {
   const v = {id: 'me' + (S.old.length || ''), me: true, name: S.name, phone: S.phone, g: S.g, day: d.day, start: d.start, status: 'booked', disc: dDisc(d), paid: [], items: dItems(d, pl), auto: ['H', 'S'].filter(g => pl[g] && d[g] === 'any').map(g => pl[g])};
   S.visit = v; if (amt) pay(v, m, amt);
   if (v.disc) S.offer.used = true; if (d.reward) S.reward.used = true;
-  S.draft = newDraft(); S.dd = v.day; S.sel = v.id; S.sty = segs(v)[0].sty; S.sheet = null; S.c = 'done'; S.stars = {s: 5, v: 5, c: 5}; S.note = '';
+  S.draft = newDraft(); S.dd = v.day; S.sel = v.id; S.sty = segs(v)[0].sty; S.sheet = null; S.c = 'done'; S.stars = {s: 5, v: 5, c: 5, p: 5}; S.note = '';
   msg(`Your booking is confirmed.\n${v.items.map(i => i.name).join(', ')} with ${segs(v).map(s => STAFF[s.sty].n).join(' and ')}\n${dl(v.day)}, ${tm(v.start)}\nThejas Golf Links Road, Kowdiar`);
 }
 const A = {
@@ -350,7 +361,7 @@ const A = {
   book(m) { const t = dTotal(S.draft) - dDisc(S.draft); if (m === 'later') commit(); else S.sheet = {t: 'pay', why: 'book', amt: m === 'dep' ? Math.round(t * .2) : t}; },
   moveit() { S.move = true; const v = S.visit, d = S.draft = newDraft(); v.items.filter(i => i.k === 'svc' && i.id).forEach(i => { d.items[i.id] = 1; d[grp(i.id)] = i.sty; }); d.day = v.day; S.c = 'time'; },
   domove() { const v = S.visit; v.day = S.draft.day; v.start = S.draft.start; S.dd = v.day; S.move = false; S.draft = newDraft(); S.c = 'visit'; msg(`Your visit has moved to ${dl(v.day)}, ${tm(v.start)}.`); },
-  cancel(id) { const v = find(id), me = v.me; if (me) { if (paid(v)) { S.wallet += on('wallet') ? paid(v) : 0; } S.visit = null; S.c = 'home'; msg('Your booking is cancelled.' + (paid(v) ? on('wallet') ? ` ${rs(paid(v))} is back in your wallet.` : ` ${rs(paid(v))} will be refunded.` : '')); } else if (v.sample) S.ov[id] = {status: 'cancelled'}; else S.walk = S.walk.filter(x => x !== v); S.sel = null; },
+  cancel(id) { const v = find(id), me = v.me; if (me) { if (paid(v)) { S.wallet += on('wallet') ? paid(v) : 0; } S.visit = null; S.c = 'home'; msg('Your booking is cancelled.' + (paid(v) ? on('wallet') ? ` ${rs(paid(v))} is back in your wallet.` : ` ${rs(paid(v))} will be refunded.` : '')); } else if (v.sample) ovSet(id, {status: 'cancelled'}); else S.walk = S.walk.filter(x => x !== v); S.sel = null; },
   sheet(t) { S.sheet = {t}; }, noSheet() { S.sheet = null; S.ss = null; },
   paydue() { S.sheet = {t: 'pay', why: 'due', amt: due(S.visit)}; },
   pay(m) {
@@ -364,29 +375,29 @@ const A = {
       S.orders.push({id: 'o' + S.orders.length, its, amt, m, st: 'new', day: S.day}); S.cart = {}; S.c = 'orders'; msg(`Order received: ${its.map(i => i.n).join(', ')}. We will tell you when it is ready to collect.`, false); toast('New store order', 'desk');
     }
   },
-  valet() { S.visit.valet = 'asked'; S.sheet = null; toast('Valet request sent', 'valet'); },
-  vpark() { S.visit.valet = 'parked'; msg(`Your car ${S.car} is parked in bay 3. We will bring it round when your bill closes.`); },
-  vbring() { S.visit.valet = 'ready'; msg(`Your car ${S.car} is at the door. See you soon.`); },
-  vcall() { S.visit.valet = 'called'; toast('The valet has been told', 'valet'); },
-  checkin(id) { const v = find(id); if (v.sample) { S.ov[id] = {status: 'arrived'}; return; } if (v.day > S.day) { S.day = v.day; S.t = 0; if (v.me) msg(`Reminder: ${v.items[0].name} at ${tm(v.start)}. Reply here to change it.`, false); } S.t = Math.max(S.t, v.start - 5); v.status = 'arrived'; S.sty = segs(v)[0].sty; toast(`${STAFF[S.sty].n} knows ${first(v.name)} is here`, 'stylist'); if (v.me) msg(`Welcome, ${first(v.name)}. ${STAFF[S.sty].n} will be with you shortly.`, false); },
-  start(id) { const v = find(id); if (v.sample) { S.ov[id] = {status: 'inservice'}; return; } S.t = Math.max(S.t, v.start); v.status = 'inservice'; if (v.me) S.c = 'visit'; },
+  valet() { S.visit.valet = 'asked'; stamp(S.visit, 'asked'); S.sheet = null; toast('Valet request sent', 'valet'); },
+  vpark() { const v = S.visit; skipTo(v); S.t = Math.max(S.t + 1, v.status === 'booked' ? v.start - 14 : 0); stamp(v, 'key'); S.t += 6; stamp(v, 'parked'); v.valet = 'parked'; msg(`Your car ${S.car} is parked in bay 3. We will bring it round when your bill closes.`); },
+  vbring() { S.t += 5; stamp(S.visit, 'door'); S.visit.valet = 'ready'; if (S.visit.fb && on('feedback')) S.c = 'thanks'; msg(`Your car ${S.car} is at the door. See you soon.`); },
+  vcall() { S.visit.valet = 'called'; stamp(S.visit, 'called'); toast('The valet has been told', 'valet'); },
+  checkin(id) { const v = find(id); if (v.sample) { ovSet(id, {status: 'arrived'}); stamp(v, 'arr'); return; } skipTo(v); S.t = Math.max(S.t + 2, v.start - 5); stamp(v, 'arr'); v.status = 'arrived'; S.sty = segs(v)[0].sty; toast(`${STAFF[S.sty].n} knows ${first(v.name)} is here`, 'stylist'); if (v.me) msg(`Welcome, ${first(v.name)}. ${STAFF[S.sty].n} will be with you shortly.`, false); },
+  start(id) { const v = find(id); if (v.sample) { ovSet(id, {status: 'inservice'}); stamp(v, 'started'); return; } S.t = Math.max(S.t + 2, v.start); stamp(v, 'started'); v.status = 'inservice'; if (v.me) S.c = 'visit'; },
   adds(id) { S.ss = {t: 'add', v: id, tab: 'sug'}; S.addq = ''; },
   atab(t) { S.ss.tab = t; },
   ask(id, len = 0) { const v = find(S.ss.v), sty = STAFF[S.sty].cats.includes(SVC[id].cat) ? S.sty : able(grp(id), [SVC[id].cat]).find(k => !STAFF[k].founder) || able(grp(id), [SVC[id].cat])[0]; addItem(v, mkItem(id, +len, sty, {by: S.sty, extra: 1})); },
   askp(id) { const p = PRODUCTS.find(x => x.id === id); addItem(find(S.ss.v), {k: 'product', id, name: p.n, p: p.p, dur: 0, sty: S.sty, by: S.sty, extra: 1, st: 'ok'}); },
   adj(id, amt) { addItem(find(id), {k: 'adj', name: 'Length and condition', p: +amt, dur: 0, sty: S.sty, by: S.sty, st: 'ok'}); },
-  approve(n) { const v = S.visit; v.items.filter(i => i.st === 'ask').forEach(i => { i.st = 'ok'; if (i.k === 'product') S.stock[i.id]--; }); toast(`${first(S.name)} said yes`, 'stylist'); if (n === 'pay' && due(v) > 0) S.sheet = {t: 'pay', why: 'due', amt: due(v)}; },
+  approve(n) { const v = S.visit; S.t += 1; v.items.filter(i => i.st === 'ask').forEach(i => { i.st = 'ok'; if (i.k === 'product') S.stock[i.id]--; }); toast(`${first(S.name)} said yes`, 'stylist'); if (n === 'pay' && due(v) > 0) S.sheet = {t: 'pay', why: 'due', amt: due(v)}; },
   nope(i) { S.visit.items[i].st = 'no'; toast(`${first(S.name)} said no thanks`, 'stylist'); },
-  finish(id) { const v = find(id); if (v.sample) { S.ov[id] = {status: 'done'}; return; } v.items.forEach(i => { if (i.st === 'ask') i.st = 'no'; }); S.t = Math.max(S.t, endOf(v)); v.status = 'done'; S.sel = v.id; toast(`${first(v.name)} is ready to bill`, 'desk'); },
+  finish(id) { const v = find(id); if (v.sample) { ovSet(id, {status: 'done'}); stamp(v, 'fin'); return; } v.items.forEach(i => { if (i.st === 'ask') i.st = 'no'; }); S.t = Math.max(S.t + 1, (v.log?.started ?? v.start) + booked(v)); stamp(v, 'fin'); v.status = 'done'; S.sel = v.id; toast(`${first(v.name)} is ready to bill`, 'desk'); },
   sel(id) { S.sel = S.sel === id ? null : id; }, unsel() { S.sel = null; },
   dday(n) { S.dd = Math.max(S.day, S.dd + +n); S.sel = null; },
   dt(t) { S.dt = t; }, ot(t) { S.ot = t; }, st(t) { S.st = t; }, lb(k) { S.lb = k; }, pm(m) { S.pm = m; }, cl(c) { S.cl = c; },
   bill(id) {
-    const v = find(id); if (v.sample) { S.ov[id] = {status: 'closed', m: S.pm}; return; }
-    if (due(v) > 0) pay(v, S.pm, due(v)); v.status = 'closed'; S.t += 5; v.at = S.t;
+    const v = find(id); if (v.sample) { ovSet(id, {status: 'closed', m: S.pm}); stamp(v, 'billed'); return; }
+    if (due(v) > 0) pay(v, S.pm, due(v)); v.status = 'closed'; S.t += 4; v.at = S.t; stamp(v, 'billed');
     if (v.me) {
       msg(`Thank you, ${first(v.name)}. Your invoice for ${rs(total(v))} is here, with a copy on email.`);
-      if (v.valet === 'parked') { v.valet = 'called'; }
+      if (v.valet === 'parked') { v.valet = 'called'; stamp(v, 'called'); } else if (v.valet === 'asked') v.valet = null;
       if (on('offers') && (3 + S.old.length + 1) % 4 === 0) { S.reward = {till: dl(S.day + 30, {day: 'numeric', month: 'long'})}; msg(`This was your 4th visit. A free Coco Nourisher head massage is yours until ${S.reward.till}.`, false); }
       S.c = on('feedback') ? 'feedback' : 'receipt'; S.inv = v.id;
     }
@@ -395,8 +406,8 @@ const A = {
   walkin() { S.ss = {t: 'walk'}; }, wg(g) { S.wf.g = g; S.wf.s = g + (g === 'm' ? ':hair-cut' : ':regular-cut'); S.wf.y = 'any'; },
   savewalk() { const f = S.wf, w = walkSlot(); if (!f.n.trim() || !w) return; const v = {id: 'w' + S.walk.length, name: f.n.trim(), phone: f.p.trim() || 'Not given', g: f.g, day: w.day, start: w.a, status: 'booked', disc: 0, paid: [], items: [mkItem(f.s, 0, w.k)]}; S.walk.push(v); S.sel = v.id; S.dd = v.day; S.ss = null; S.wf = {n: '', p: '', g: 'm', s: 'm:hair-cut', y: 'any'}; S.dt = 'day'; },
   cadd(id, n = 1) { S.cafe[id] = Math.max(0, (S.cafe[id] || 0) + +n); if (!S.cafe[id]) delete S.cafe[id]; },
-  cafeorder() { const v = S.visit, its = Object.entries(S.cafe).map(([id, q]) => ({...CAFE.find(c => c.id === id), q})); its.forEach(i => v.items.push({k: 'cafe', name: i.n + (i.q > 1 ? ' × ' + i.q : ''), p: i.p * i.q, dur: 0, st: 'ok'})); (v.cafe ||= []).push({its, st: 'new'}); S.cafe = {}; S.c = 'visit'; toast('New café order', 'cafe'); },
-  cafenext(i) { const o = S.visit.cafe[i]; o.st = o.st === 'new' ? 'making' : 'served'; if (o.st === 'served') msg(`Enjoy your ${o.its.map(x => x.n.toLowerCase()).join(' and ')}.`, false); },
+  cafeorder() { const v = S.visit, its = Object.entries(S.cafe).map(([id, q]) => ({...CAFE.find(c => c.id === id), q})); its.forEach(i => v.items.push({k: 'cafe', name: i.n + (i.q > 1 ? ' × ' + i.q : ''), p: i.p * i.q, dur: 0, st: 'ok'})); S.t += 2; (v.cafe ||= []).push({its, st: 'new', at: S.t}); S.cafe = {}; S.c = 'visit'; toast('New café order', 'cafe'); },
+  cafenext(i) { const o = S.visit.cafe[i]; o.st = o.st === 'new' ? 'making' : 'served'; S.t += o.st === 'making' ? 2 : 5; if (o.st === 'served') o.done = S.t; if (o.st === 'served') msg(`Enjoy your ${o.its.map(x => x.n.toLowerCase()).join(' and ')}.`, false); },
   cart(id, n = 1) { S.cart[id] = Math.min(S.stock[id], Math.max(0, (S.cart[id] || 0) + +n)); if (!S.cart[id]) delete S.cart[id]; },
   checkout() { S.sheet = {t: 'pay', why: 'shop', amt: cartTotal()}; },
   ostep(id) { const o = S.orders.find(x => x.id === id); o.st = o.st === 'new' ? 'ready' : 'collected'; if (o.st === 'ready') msg('Your order is packed and waiting at the front desk.'); },
@@ -406,7 +417,8 @@ const A = {
   callme(pk) { S.calls.push({n: S.name, ph: S.phone, pk: pk || '', ...S.bf, st: 'new'}); S.c = 'called'; toast('New call-back request', 'desk'); },
   callok(i) { S.calls[i].st = 'done'; msg(S.calls[i].chat ? 'Thanks for talking to us. Anything else, just ask here.' : 'It was lovely talking to you. Your bridal consultation notes are saved to your profile.', false); },
   star(k, n) { S.stars[k] = +n; },
-  sendfb() { S.fb.push({n: S.name, sty: segs(S.visit)[0].sty, ...S.stars, cafe: !!S.visit.cafe, note: S.note, day: S.day}); S.visit.fb = true; S.c = 'thanks'; toast('Feedback received', 'owner'); },
+  sendfb() { S.fb.push({n: S.name, sty: segs(S.visit)[0].sty, ...S.stars, cafe: !!S.visit.cafe, valet: !!S.visit.valet, p: S.visit.valet === 'ready' ? S.stars.p : null, note: S.note, day: S.day}); S.visit.fb = true; S.c = 'thanks'; toast('Feedback received', 'owner'); },
+  valfb() { S.fb[S.fb.length - 1].p = S.stars.p; S.c = 'thanks'; toast('Valet rating received', 'owner'); },
   po(id) { const p = PRODUCTS.find(x => x.id === id); S.pos.push({id, n: p.n, q: 12, cost: Math.round(p.p * .6) * 12, v: p.v, st: 'sent', no: 'PO-' + (208 + S.pos.length)}); },
   recv(i) { const o = S.pos[i]; o.st = 'received'; S.stock[o.id] += o.q; },
   rule(r) { S.rule = r; }, priv(k) { S.priv[k] = !S.priv[k]; }, deps() { S.dep = !S.dep; },
@@ -418,8 +430,8 @@ const A = {
   restart() { S = fresh(S.feat); }, jump(n) { jump(+n); }, goHint() { const h = hint(); if (h) show(h); }, doHint() { const h = hint(); show(h); if (h.do) h.do(); },
   toastgo() { A.role(S.toast.role); }, ban() { S.ban = null; S.c = 'messages'; }
 };
-function fixScreens() { const m = {shop: 'shop', cart: 'shop', orders: 'shop', wallet: 'wallet', cafe: 'cafe', bridal: 'bridal', called: 'bridal', chat: 'chat', feedback: 'feedback'}; if (m[S.c] && !on(m[S.c])) S.c = 'home'; const o = {stock: 'stock', people: 'perf', offers: 'offers', voice: 'feedback'}; if (o[S.ot] && !on(o[S.ot])) S.ot = 'today'; if (!on('perf') && !on('feedback')) S.st = 'today'; }
-function addItem(v, it) { if (v.me && it.k !== 'cafe') { it.st = 'ask'; S.c = 'visit'; S.sheet = null; } else if (it.k === 'product') S.stock[it.id]--; v.items.push(it); S.ss = null; if (v.me) msg(`${STAFF[S.sty].n} suggests: ${it.name}, ${it.p ? rs(it.p) : 'free'}. Tap to say yes or no.`); }
+function fixScreens() { const m = {shop: 'shop', cart: 'shop', orders: 'shop', wallet: 'wallet', cafe: 'cafe', bridal: 'bridal', called: 'bridal', chat: 'chat', feedback: 'feedback'}; if (m[S.c] && !on(m[S.c])) S.c = 'home'; const o = {stock: 'stock', people: 'perf', offers: 'offers', voice: 'feedback'}; if (o[S.ot] && !on(o[S.ot])) S.ot = 'today'; if ((S.st === 'num' && !on('perf')) || (S.st === 'qual' && !on('feedback'))) S.st = 'today'; }
+function addItem(v, it) { if (v.me && it.k !== 'cafe') { it.st = 'ask'; S.c = 'visit'; S.sheet = null; } else if (it.k === 'product') S.stock[it.id]--; v.items.push(it); S.ss = null; if (v.status === 'inservice') S.t += 4; if (v.me) msg(`${STAFF[S.sty].n} suggests: ${it.name}, ${it.p ? rs(it.p) : 'free'}. Tap to say yes or no.`); }
 const cartTotal = () => sum(Object.entries(S.cart), ([id, q]) => PRODUCTS.find(p => p.id === id).p * q);
 function walkSlot() { const f = S.wf, d = SVC[f.s].m; for (let day = S.dd; day < S.dd + 8; day++) { if (day !== S.day && dt(day).getDay() === 1) continue; for (let a = day === S.day ? Math.max(600, Math.ceil(S.t / 15) * 15) : 600; a + d <= 1200; a += 15) { const k = pick(grp(f.s), [SVC[f.s].cat], day, a, d, f.y); if (k) return {a, k, day}; } } return null; }
 function invoices() {
@@ -430,6 +442,42 @@ function invoices() {
 function perStaff(k) {
   const it = all(S.day).filter(v => v.status === 'closed').flatMap(okItems).filter(i => i.sty === k || i.by === k), mine = it.filter(i => i.sty === k), ex = it.filter(i => (i.extra || i.k === 'product') && (i.by || i.sty) === k);
   return {rev: sum(mine, i => i.p), ex: sum(ex, i => i.p), inc: sum(mine.filter(i => !i.extra && i.k !== 'product'), i => i.p) * .05 + sum(ex, i => i.p) * .1, n: all(S.day).filter(v => v.status === 'closed' && segs(v).some(s => s.sty === k)).length};
+}
+/* ---------- goals, quality, turnaround (sample figures plus today's) ---------- */
+const GOAL = {javed: 250000, rizwan: 300000, zubair: 150000, rifakat: 200000, sonali: 240000, sonia: 120000};
+const TREND = {javed: [4.7, 4.8, 4.8, 4.9, 4.8], rizwan: [4.6, 4.7, 4.7, 4.8, 4.8], zubair: [4.4, 4.5, 4.5, 4.6, 4.6], rifakat: [4.6, 4.5, 4.6, 4.5, 4.6], sonali: [4.6, 4.6, 4.7, 4.8, 4.8], sonia: [4.4, 4.5, 4.6, 4.6, 4.7]};
+const ONTIME = {javed: 163, rizwan: 129, zubair: 197, rifakat: 121, sonali: 128, sonia: 112};
+const BACK = {javed: 71, rizwan: 66, zubair: 68, rifakat: 57, sonali: 73, sonia: 61};
+const SAID = {javed: [[5, 'Exactly the cut I asked for.', 3], [5, 'Worth the wait.', 6]], rizwan: [[5, 'The colour looks natural.', 2], [4, 'Lovely result, took a little long.', 5]], zubair: [[5, 'Quick, neat and friendly.', 2], [4, 'Good cut. Started a few minutes late.', 4]], rifakat: [[5, 'My hair feels so soft.', 3], [4, 'Nice finish.', 7]], sonali: [[5, 'My skin has never felt better.', 1], [5, 'Very gentle.', 4]], sonia: [[5, 'So relaxing.', 2], [4, 'Good pedicure.', 6]]};
+const CARE = {p: [4.6, 112], c: [4.5, 96]};
+const care = q => { const f = S.fb.filter(x => x[q] && (q === 'p' ? x.valet : x.cafe)), [a, n] = CARE[q]; return [((a * n + sum(f, x => x[q])) / (n + f.length)).toFixed(2), n + f.length]; };
+const crew = () => { const n = sum(SK, ratings); return [(sum(SK, k => rating(k) * ratings(k)) / n).toFixed(2), n]; };
+const mon = (o = 0, l = 'long') => { const x = dt(S.day); x.setDate(1); x.setMonth(x.getMonth() + o); return x.toLocaleDateString('en-GB', {month: l}); };
+const booked = v => sum(okItems(v), i => i.dur);
+const mins = n => `${Math.round(n)} min`;
+const LEEWAY = 5;
+const onTime = k => { const d = all(S.day).filter(v => v.status === 'closed' && v.log?.started && segs(v)[0]?.sty === k); return Math.round((ONTIME[k] + d.filter(v => v.log.started - v.start <= LEEWAY).length) / (CLIENTS[k] + d.length) * 100); };
+/* name, from, to, aim in minutes, needs feature */
+const STEPS = [['Parking the car', 'key', 'parked', 8, 'valet'], ['Waiting for the chair', 'arr', 'started', 10], ['Café order', 'order', 'served', 10, 'cafe'], ['Billing', 'fin', 'billed', 3], ['Bringing the car back', 'called', 'door', 7, 'valet']];
+const stepMins = ([, a, b]) => all(S.day).filter(v => v.status !== 'cancelled').flatMap(v => a === 'order' && v.cafe ? v.cafe.filter(o => o.done).map(o => o.done - o.at) : v.log?.[a] != null && v.log[b] != null ? [v.log[b] - v.log[a]] : []);
+const avg = a => sum(a, x => x) / a.length;
+const flag = (c, t) => `<span class="tag flag ${c}">${t}</span>`;
+const stepRows = () => STEPS.filter(x => !x[4] || on(x[4])).map(x => { const m = stepMins(x), a = Math.round(avg(m)), over = a - x[3]; return m.length ? `<div class="tstep"><div class="sb"><b>${x[0]}</b><b class="n">${mins(a)}</b></div><div class="meter ${over > 0 ? 'late' : 'good'}"><i style="width:${Math.min(100, a / x[3] * 100)}%"></i></div><div class="sb"><small>Aim: ${mins(x[3])} or less, ${m.length} timed</small>${over > 0 ? flag('late', `${over} min over`) : flag('good', 'On target')}</div></div>` : ''; }).join('');
+function floor() {
+  const a = all(S.day).filter(v => segs(v).length), who = v => segs(v)[0].sty, w = a.filter(v => v.status === 'arrived').map(v => ({v, k: who(v), m: S.t - (v.log?.arr ?? S.t)})).sort((x, y) => y.m - x.m), late = [];
+  a.forEach(v => { const k = who(v), n = S.t - v.start, o = S.t - (v.log?.started ?? S.t) - booked(v); if (v.status === 'arrived' && n > LEEWAY) late.push({v, k, m: n, t: `${STAFF[k].n} is behind. Booked for ${tm(v.start)}`}); if (v.status === 'booked' && n > LEEWAY) late.push({v, k, m: n, t: `Not here yet. Booked for ${tm(v.start)}`}); if (v.status === 'inservice' && o > LEEWAY) late.push({v, k, m: o, t: `Still in ${STAFF[k].n}’s chair, past the booked time`, over: 1}); });
+  return {w, late: late.sort((x, y) => y.m - x.m)};
+}
+const floorRow = (x, tag) => `<div class="row"><span class="g1"><b>${esc(x.v.name)}</b><br><small>${x.t || `For ${STAFF[x.k].n} at ${tm(x.v.start)}`}</small></span>${tag}</div>`;
+const lateList = f => f.late.length ? f.late.map(x => floorRow(x, flag('bad', `${x.m} min ${x.over ? 'over' : 'late'}`))).join('') : '<p>Everyone is on time.</p>';
+const TIMES = [['key', 'Valet took the key'], ['parked', 'Car parked'], ['arr', 'Arrived'], ['started', 'Service started'], ['order', 'Café ordered'], ['served', 'Café served'], ['fin', 'Service finished'], ['billed', 'Bill closed'], ['called', 'Car called'], ['door', 'Car at the door']];
+const timeline = v => { const l = {...v.log}; if (v.cafe) { l.order = v.cafe[0].at; if (v.cafe[0].done) l.served = v.cafe[0].done; } const a = TIMES.filter(([k]) => l[k] != null).sort((x, y) => l[x[0]] - l[y[0]]); return a.length ? `<div><h3>Visit times</h3>${a.map(([k, t]) => `<div class="li"><span>${t}</span><span class="n">${tm(l[k])}</span></div>`).join('')}</div>` : ''; };
+const goalBar = (k, r) => { const p = Math.floor(r / GOAL[k] * 100); return `<div class="meter good" role="img" aria-label="${p}% of the goal"><i style="width:${Math.min(100, p)}%"></i></div>`; };
+const score = (l, [a, n]) => `<div class="card"><h3>${l}</h3><b class="sc n">${a}</b><small>of 5, ${n} ratings</small></div>`;
+const starRow = (k, l) => `<div class="card"><h3>${l}</h3><div class="row" style="gap:0;margin-top:6px">${[1, 2, 3, 4, 5].map(n => `<button class="star ${S.stars[k] >= n ? 'on' : ''}" aria-label="${n} stars for ${l}" ${act('star', k, n)}>${ic('star')}</button>`).join('')}</div></div>`;
+function trend(k) {
+  const v = [...TREND[k], +rating(k)], x = i => 24 + i * 54, y = n => 78 - (n - 4) * 60;
+  return `<svg class="trend" viewBox="0 0 318 116" role="img" aria-label="Average rating by month: ${v.map((n, i) => `${mon(i - 5)} ${n}`).join(', ')}"><path class="ax" d="M10 78H308"/><path class="ln" d="M${v.map((n, i) => `${x(i)} ${y(n)}`).join('L')}"/>${v.map((n, i) => `<g><title>${mon(i - 5)}: ${n} of 5</title><circle class="hit" cx="${x(i)}" cy="${y(n)}" r="20"/><circle class="pt0" cx="${x(i)}" cy="${y(n)}" r="${i === 5 ? 5.5 : 4}"/>${i % 5 ? '' : `<text class="v" x="${x(i)}" y="${y(n) - 12}">${n}</text>`}<text x="${x(i)}" y="102">${mon(i - 5, 'short')}</text></g>`).join('')}</svg>`;
 }
 const RATE = {javed: [4.9, 64], rizwan: [4.8, 58], zubair: [4.7, 49], rifakat: [4.6, 45], sonali: [4.8, 52], sonia: [4.7, 38]};
 const MONTH = {javed: 214500, rizwan: 268000, zubair: 131200, rifakat: 176400, sonali: 243800, sonia: 98600};
@@ -574,7 +622,7 @@ const C = {
     <h2 class="mt">Share with family</h2><div class="list"><div class="sb"><span><b>Nikhil Nair</b><br><small>${S.fam ? `${rs(S.fam)} shared` : 'Nothing shared yet'}</small></span><button class="btn o a" ${S.wallet >= 500 ? '' : 'disabled'} ${act('gift')}>Send ₹500</button></div></div>`}),
   cafe() {
     const v = S.visit, can = v && v.status !== 'closed', e = Object.entries(S.cafe).map(([id, q]) => [CAFE.find(c => c.id === id), q]), t = sum(e, ([c, q]) => c.p * q);
-    return {html: `${head('Café', can ? 'visit' : 'home', can ? 'Brought to your chair and added to your bill.' : 'Order once you have a visit booked.')}${[...new Set(CAFE.map(c => c.g))].map(g => `<h2 class="gh">${g}</h2><div class="dishes">${CAFE.filter(c => c.g === g).map(c => `<div class="dc">${dish(c.id)}<b>${c.n}</b><div class="df"><span class="n">${rs(c.p)}</span>${S.cafe[c.id] ? stepper('cadd', c.id, S.cafe[c.id]) : `<button class="btn o a" aria-label="Add ${c.n}" ${can ? '' : 'disabled'} ${act('cadd', c.id)}>Add</button>`}</div></div>`).join('')}</div>`).join('')}<p class="s mt">Sample menu. Banana bread photo by Shisma, CC BY 4.0, shown in black and white.</p>`,
+    return {html: `${head('Café', can ? 'visit' : 'home', can ? 'Brought to your chair and added to your bill.' : 'Order once you have a visit booked.')}${[...new Set(CAFE.map(c => c.g))].map(g => `<h2 class="gh">${g}</h2><div class="dishes">${CAFE.filter(c => c.g === g).map(c => `<div class="dc">${dish(c.id)}<b>${c.n}</b><div class="df"><span class="n">${rs(c.p)}</span>${S.cafe[c.id] ? stepper('cadd', c.id, S.cafe[c.id]) : `<button class="btn o a" aria-label="Add ${c.n}" ${can ? '' : 'disabled'} ${act('cadd', c.id)}>Add</button>`}</div></div>`).join('')}</div>`).join('')}<p class="s mt">Sample menu. Banana bread photo by Shisma, CC BY 4.0.</p>`,
       side: `<h2>Your order</h2>${t ? `<div>${e.map(([c, q]) => `<div class="li"><span>${c.n} × ${q}</span><span class="n">${rs(c.p * q)}</span></div>`).join('')}<div class="tot"><span>Total</span><span class="n">${rs(t)}</span></div></div>` : '<p class="s">Nothing added yet.</p>'}`, mhide: 1,
       btn: t ? `<button class="btn" ${act('cafeorder')}>Order, ${rs(t)} on my bill</button>` : can ? '' : `<button class="btn" ${act('to', 'services')}>Book a visit</button>`};
   },
@@ -584,8 +632,8 @@ const C = {
   called: () => ({nar: 1, html: `${head('Request sent')}<p class="mb">We will call you on ${esc(S.phone)} in the ${S.bf.w.toLowerCase()} about your ${S.bf.o.toLowerCase()}.</p><button class="btn a" ${act('to', 'home')}>Done</button>`}),
   chat: () => ({nar: 1, html: `${head('Ask us')}<div class="st"><div class="msg">Hello ${esc(first(S.name))}, how can I help?</div>${S.chat.map(m => `<div class="msg ${m.me ? 'me' : ''}">${esc(m.t)}</div>`).join('')}</div>
     <div class="qs">${['When is my next visit?', 'Are you open on Sunday?', 'What does a facial cost?', 'Talk to a person'].map(q => `<button class="chip" ${act('say', q)}>${q}</button>`).join('')}</div><form id="cf" class="row"><label class="fld g1"><input id="cq" aria-label="Your question" placeholder="Type a question" autocomplete="off" style="margin:0"></label><button class="btn a">Send</button></form>`}),
-  feedback() { const v = S.visit; return {html: `${head('How was it?')}<div class="grid3">${[['s', styN()], ['v', 'The service'], ...(v.cafe ? [['c', 'Your ' + v.cafe[0].its[0].n.toLowerCase()]] : [])].map(([k, l]) => `<div class="card"><h3>${l}</h3><div class="row" style="gap:0;margin-top:6px">${[1, 2, 3, 4, 5].map(n => `<button class="star ${S.stars[k] >= n ? 'on' : ''}" aria-label="${n} stars for ${l}" ${act('star', k, n)}>${ic('star')}</button>`).join('')}</div></div>`).join('')}</div><label class="fld mt" style="max-width:560px">Anything else?<input id="fbn" value="${esc(S.note)}" placeholder="Optional" autocomplete="off"></label><div class="row wrap mt"><button class="btn a" ${act('sendfb')}>Send feedback</button><button class="btn o a" ${act('inv', v.id)}>View invoice</button></div>`}; },
-  thanks: () => ({hero: `<div class="hero low dark" style="background-image:linear-gradient(90deg,#000000e6,#00000040),url(${IMG.spa})"><div class="in"><h1 class="big">Thank you</h1><p>${styN()} and the studio will see your note.</p></div></div>`, html: `<div class="row wrap">${V().valet === 'ready' ? `<div class="card row" style="width:auto">${ic('car')}<b>Your car is at the door</b></div>` : ''}<button class="btn a" ${act('inv', S.visit.id)}>View invoice</button><button class="btn o a" ${act('to', 'home')}>Home</button></div>`})
+  feedback() { const v = S.visit; return {html: `${head('How was it?')}<div class="grid3">${[['s', styN()], ['v', 'The service'], ...(v.cafe ? [['c', 'Your ' + v.cafe[0].its[0].n.toLowerCase()]] : []), ...(v.valet === 'ready' ? [['p', 'The valet']] : [])].map(([k, l]) => starRow(k, l)).join('')}</div>${v.valet && v.valet !== 'ready' ? '<p class="s" style="margin-top:14px">We’ll ask about the valet once your car is at the door.</p>' : ''}<label class="fld mt" style="max-width:560px">Anything else?<input id="fbn" value="${esc(S.note)}" placeholder="Optional" autocomplete="off"></label><div class="row wrap mt"><button class="btn a" ${act('sendfb')}>Send feedback</button><button class="btn o a" ${act('inv', v.id)}>View invoice</button></div>`}; },
+  thanks: () => ({hero: `<div class="hero low dark" style="background-image:linear-gradient(90deg,#000000e6,#00000040),url(${IMG.spa})"><div class="in"><h1 class="big">Thank you</h1><p>${styN()} and the studio will see your note.</p></div></div>`, html: `${V().valet === 'ready' && S.fb.length && S.fb[S.fb.length - 1].p == null ? `<div class="st mb" style="max-width:420px">${starRow('p', 'How was the valet?')}<button class="btn a" ${act('valfb')}>Send valet rating</button></div>` : ''}<div class="row wrap">${V().valet === 'ready' ? `<div class="card row" style="width:auto">${ic('car')}<b>Your car is at the door</b></div>` : ''}<button class="btn a" ${act('inv', S.visit.id)}>View invoice</button><button class="btn o a" ${act('to', 'home')}>Home</button></div>`})
 };
 function custPage() {
   const c = C[S.c](), foot = c.btn ? `<div class="foot">${c.btn}</div>` : '';
@@ -602,14 +650,23 @@ const R = {
   stylist() {
     const k = S.sty, me = STAFF[k], list = all(S.day).filter(v => v.status !== 'cancelled' && segs(v).some(s => s.sty === k)).sort((a, b) => a.start - b.start);
     const cur = live().filter(v => v.day === S.day && ['arrived', 'inservice'].includes(v.status) && segs(v).some(s => s.sty === k)).pop();
-    const nav = [['today', 'Today'], ...(on('perf') || on('feedback') ? [['num', 'My numbers']] : [])].map(([t, l]) => tab(S.st === t, act('st', t), l)).join('');
+    const nav = [['today', 'Today'], ...(on('perf') ? [['num', 'My numbers']] : []), ...(on('feedback') ? [['qual', 'My quality']] : [])].map(([t, l]) => tab(S.st === t, act('st', t), l)).join('');
     const who = `<label class="row" style="gap:8px">${av(k, 'sm')}<select id="stysel" aria-label="Signed in as">${SK.map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${STAFF[x].n}</option>`).join('')}</select></label>`;
     if (S.st === 'num') {
       const p = perStaff(k), m = MONTH[k], lb = BOARD[S.lb] ? S.lb : 'rev', b = board(lb), at = b.find(x => x.k === k).at;
-      const said = S.fb.filter(f => f.sty === k), says = on('feedback') ? `<h2>What clients say</h2><p class="s" style="margin-top:4px">${rating(k)} of 5 on average, from ${ratings(k)} ratings</p><div class="list" style="margin-top:8px">${said.length ? said.map(f => `<div><b>${f.s} of 5</b>${f.note ? `<p>${esc(f.note)}</p>` : '<p class="s">No comment left</p>'}</div>`).join('') : '<p>No new ratings today.</p>'}</div>` : '';
-      return {nav, who, html: `${on('perf') ? `<div class="kp"><div><b class="n">${rs(m * .055 + p.inc)}</b>Incentive this month</div><div><b class="n">${CLIENTS[k] + p.n}</b>Clients this month</div><div><b class="n">${rs(m + p.rev)}</b>Revenue this month</div>${on('feedback') ? `<div><b class="n">${ratings(k)}</b>Ratings, ${rating(k)} average</div>` : `<div><b class="n">${p.n}</b>Clients today</div>`}</div>
+      const g = GOAL[k], now = m + p.rev, left = g - now;
+      return {nav, who, html: `<div class="kp"><div><b class="n">${rs(m * .055 + p.inc)}</b>Incentive this month</div><div><b class="n">${CLIENTS[k] + p.n}</b>Clients this month</div><div><b class="n">${rs(m + p.rev)}</b>Revenue this month</div>${on('feedback') ? `<div><b class="n">${ratings(k)}</b>Ratings, ${rating(k)} average</div>` : `<div><b class="n">${p.n}</b>Clients today</div>`}</div>
+      <section class="card goal"><div class="sb"><h2>Your goal for ${mon()}</h2><b class="n">${Math.floor(now / g * 100)}%</b></div>${goalBar(k, now)}<div class="sb"><span><b class="n">${rs(now)}</b> of ${rs(g)}</span>${left > 0 ? `<b class="n">${rs(left)} to go</b>` : flag('good', 'Goal reached')}</div></section>
       <div class="cols" style="margin-top:36px"><section><div class="sb"><h2>You are ${ord(at)} of ${SK.length} this month</h2></div><div class="row wrap" style="gap:8px;margin:14px 0 10px">${Object.entries(BOARD).filter(([x]) => x !== 'rt' || on('feedback')).map(([x, [l]]) => `<button class="chip ${lb === x ? 'on' : ''}" aria-pressed="${lb === x}" ${act('lb', x)}>${l}</button>`).join('')}</div><ol class="lb">${b.map(x => `<li class="${x.k === k ? 'on' : ''}"><span class="n">${x.at}</span>${av(x.k, 'sm')}<b class="g1">${x.k === k ? 'You' : STAFF[x.k].n}</b>${x.k === k ? `<span class="n">${lb === 'rev' ? rs(x.v) : lb === 'rt' ? x.v.toFixed(2) : x.v}</span>` : ''}</li>`).join('')}</ol><p class="s" style="margin-top:12px">You see everyone’s place, but only your own figure.</p></section>
-      <section><h2>Today</h2><div class="list" style="margin:6px 0 30px"><div class="sb"><span>Clients</span><b class="n">${p.n}</b></div><div class="sb"><span>Revenue</span><b class="n">${rs(p.rev)}</b></div><div class="sb"><span>Added in the chair</span><b class="n">${rs(p.ex)}</b></div><div class="sb"><span>Clocked in</span><b class="n">${me.inn} AM</b></div></div>${says}</section></div><p class="s mt">Incentive is 5% of services and 10% of what you add or sell.</p>` : says}<p class="s mt">Sample figures</p>`};
+      <section><h2>Today</h2><div class="list" style="margin:6px 0 30px"><div class="sb"><span>Clients</span><b class="n">${p.n}</b></div><div class="sb"><span>Revenue</span><b class="n">${rs(p.rev)}</b></div><div class="sb"><span>Added in the chair</span><b class="n">${rs(p.ex)}</b></div><div class="sb"><span>Clocked in</span><b class="n">${me.inn} AM</b></div></div></section></div><p class="s mt">Incentive is 5% of services and 10% of what you add or sell.</p><p class="s" style="margin-top:8px">Sample figures</p>`};
+    }
+    if (S.st === 'qual') {
+      const said = S.fb.filter(f => f.sty === k), up = (rating(k) - TREND[k][0]).toFixed(1), ot = onTime(k);
+      const row = (n, w, t) => `<div><div class="sb"><b>${n} of 5</b><small>${w}</small></div><p>${t}</p></div>`;
+      return {nav, who, html: `<h1 style="margin-bottom:18px">Your quality</h1><div class="qual"><section class="card"><div class="sb"><h2>Rating</h2><b class="sc n">${rating(k)}</b></div><p class="s">${ratings(k)} ratings. ${up > 0 ? `Up ${up} since ${mon(-5)}` : `Steady since ${mon(-5)}`}</p>${trend(k)}</section>
+      <section class="card"><h3>Started on time</h3><b class="sc n">${ot}%</b><div class="meter ${ot >= 85 ? 'good' : 'late'}"><i style="width:${ot}%"></i></div><small>Within ${LEEWAY} minutes of the booked time. Aim: 85%</small></section>
+      <section class="card"><h3>Clients who came back</h3><b class="sc n">${BACK[k]}%</b><div class="meter good"><i style="width:${BACK[k]}%"></i></div><small>Booked again within 60 days</small></section></div>
+      <h2 style="margin-top:32px">What clients say</h2><div class="list" style="margin-top:8px">${said.slice().reverse().map(f => row(f.s, 'Today', f.note ? esc(f.note) : '<span class="s">No comment left</span>')).join('')}${SAID[k].map(([n, t, d]) => row(n, `${d} ${d > 1 ? 'days' : 'day'} ago`, t)).join('')}</div><p class="s mt">Sample figures</p>`};
     }
     let main = '';
     if (cur) {
@@ -623,18 +680,22 @@ const R = {
   },
   valet() {
     const v = S.visit, st = on('valet') && v && v.valet, card = b => [`<div class="card st"><h2 class="n">${esc(S.car)}</h2><p>${esc(v.name)}${v.status === 'booked' ? `, ${dn(v.day).toLowerCase()} at ${tm(v.start)}` : ''}</p>${b}</div>`];
-    return {who: 'Valet desk', html: `<h1 class="mb">Cars</h1>${kan([['Expected', st === 'asked' ? card(`<button class="btn" ${act('vpark')}>Parked in bay 3</button>`) : []], ['Parked', st === 'parked' ? card('<p class="s">Bay 3. You will be told when the bill closes.</p>') : []], ['Bring to the door', st === 'called' ? card(`<p><b>The bill is closed.</b></p><button class="btn" ${act('vbring')}>Car is at the door</button>`) : []],
-      ['Handed back', [...(st === 'ready' ? card('<span class="tag ok">Just now</span>') : []), ...[['KL 22 F 7043', '2:45 PM'], ['KL 01 CD 1180', '1:20 PM']].map(x => `<div class="card sb"><b class="n">${x[0]}</b><small>${x[1]}</small></div>`)]]])}`};
+    const L = v?.log || {};
+    return {who: 'Valet desk', html: `<h1 class="mb">Cars</h1>${kan([['Expected', st === 'asked' ? card(`<button class="btn" ${act('vpark')}>Parked in bay 3</button>`) : []], ['Parked', st === 'parked' ? card('<p class="s">Bay 3. You will be told when the bill closes.</p><p class="s n">' + (L.key ? `Key taken ${tm(L.key)}, parked in ${mins(L.parked - L.key)}` : '') + '</p>') : []], ['Bring to the door', st === 'called' ? card(`<p><b>The bill is closed.</b></p>${v.log?.called ? `<p class="s n">Called at ${tm(v.log.called)}</p>` : ''}<button class="btn" ${act('vbring')}>Car is at the door</button>`) : []],
+      ['Handed back', [...(st === 'ready' ? card(`<p class="s n">At the door ${tm(L.door || S.t)}, ${mins((L.door || S.t) - (L.called || S.t))} after the call</p>`) : []), ...[['KL 22 F 7043', '2:45 PM'], ['KL 01 CD 1180', '1:20 PM']].map(x => `<div class="card sb"><b class="n">${x[0]}</b><small>${x[1]}</small></div>`)]]])}`};
   },
   cafe() {
-    const os = (on('cafe') && S.visit?.cafe || []).map((o, i) => ({...o, i})), f = (st, b) => os.filter(o => o.st === st).map(o => `<div class="card st"><h2>${esc(first(S.name))}</h2><p class="s">${styN()}’s chair, on the visit bill</p>${o.its.map(x => `<div class="row">${dish(x.id, 'sm')}<b>${x.n} × ${x.q}</b></div>`).join('')}${b ? `<button class="btn" ${act('cafenext', o.i)}>${b}</button>` : ''}</div>`);
+    const os = (on('cafe') && S.visit?.cafe || []).map((o, i) => ({...o, i})), f = (st, b) => os.filter(o => o.st === st).map(o => `<div class="card st"><h2>${esc(first(S.name))}</h2><p class="s">${styN()}’s chair, on the visit bill</p><p class="s n">${o.done ? `Served ${tm(o.done)}, ${mins(o.done - o.at)} after ordering` : `Ordered ${tm(o.at)}`}</p>${o.its.map(x => `<div class="row">${dish(x.id, 'sm')}<b>${x.n} × ${x.q}</b></div>`).join('')}${b ? `<button class="btn" ${act('cafenext', o.i)}>${b}</button>` : ''}</div>`);
     return {who: 'Café counter', html: `<h1 class="mb">Café orders</h1>${kan([['New', f('new', 'Start making')], ['Making', f('making', 'Served at the chair')], ['Served', f('served')]])}`};
   },
   desk() {
     const day = S.dd, ap = all(day).filter(v => v.status !== 'cancelled'), v = S.sel && find(S.sel), q = S.calls.filter(c => c.st === 'new').length + S.orders.filter(o => o.st !== 'collected').length;
-    const nav = [['day', 'Day'], ['ppl', 'Customers'], ...(on('bridal') || on('shop') || on('chat') ? [['q', `To do${q ? `, ${q}` : ''}`]] : [])].map(([t, l]) => tab(S.dt === t, act('dt', t), l)).join('');
+    const fl = floor(), nav = [['day', 'Day'], ['flow', `Waiting${fl.w.length ? `, ${fl.w.length}` : ''}`], ['ppl', 'Customers'], ...(on('bridal') || on('shop') || on('chat') ? [['q', `To do${q ? `, ${q}` : ''}`]] : [])].map(([t, l]) => tab(S.dt === t, act('dt', t), l)).join('');
     let h = '';
-    if (S.dt === 'ppl') {
+    if (S.dt === 'flow') {
+      h += `<div class="cols"><section><h1 class="fh">Waiting now</h1><div class="list">${fl.w.length ? fl.w.map(x => floorRow(x, flag(x.m > 10 ? 'bad' : x.m > 5 ? 'late' : 'good', x.m ? mins(x.m) : 'Just now'))).join('') : '<p>No one is waiting.</p>'}</div><h2 style="margin-top:28px">Running late</h2><div class="list">${lateList(fl)}</div></section>
+      <section><h2>Average times today</h2>${stepRows()}${on('feedback') && (on('valet') || on('cafe')) ? `<h2 style="margin:28px 0 12px">Client ratings</h2><div class="trio">${on('valet') ? score('Valet', care('p')) : ''}${on('cafe') ? score('Café', care('c')) : ''}</div>` : ''}</section></div><p class="s mt">Sample figures, plus what happens in this demo.</p>`;
+    } else if (S.dt === 'ppl') {
       const cs = [{id: 'me', name: S.name, phone: S.phone, last: 'Regular, 3 visits before this one'}, ...S.walk.map(w => ({id: w.id, name: w.name, phone: w.phone, last: 'New customer'})), ...samples(S.day).slice(0, 9).map(s => ({id: s.id, name: s.name, phone: s.phone, last: s.items[0].name}))], c = cs.find(x => x.id === S.cl) || cs[0];
       h += `<div class="cols"><div class="list">${cs.map(x => `<button class="sb" ${act('cl', x.id)}><span><b>${esc(x.name)}</b><br><small>${esc(x.last)}</small></span><span class="hint">${c === x ? 'Open' : ''}</span></button>`).join('')}</div><div class="card st" style="align-self:start"><h2>${esc(c.name)}</h2><p class="n">${esc(c.phone)}</p>${c.id === 'me' ? `<div><b>Take care</b><p>Sensitive scalp. No menthol oil.</p></div><div><b>Recommend next</b><p>Beard trim every three to four weeks, Coco Nourisher head massage.</p></div><div><b>Visits</b>${live().filter(x => x.me).map(x => `<div class="li"><span>${esc(okItems(x).map(i => i.name).join(', '))}</span><small>${dl(x.day)}, ${ST[x.status].toLowerCase()}</small></div>`).join('')}${PAST.map(p => `<div class="li"><span>${p[1]}</span><small>${p[0]} days ago</small></div>`).join('')}</div>${on('wallet') ? `<div class="sb"><b>Wallet</b><span class="n">${rs(S.wallet)}</span></div>` : ''}` : `<p>${esc(c.last)}</p><p class="s">Sample customer</p>`}</div></div>`;
     } else if (S.dt === 'q') {
@@ -650,7 +711,7 @@ const R = {
   },
   owner() {
     const inv = invoices(), sales = sum(inv, i => i.tot), extra = sum(SK, k => perStaff(k).ex), open = all(S.day).filter(v => !['closed', 'cancelled'].includes(v.status)), low = PRODUCTS.filter(p => S.stock[p.id] < p.low);
-    const T = [['today', 'Today'], ['acc', 'Accounts'], ['rules', 'Rules and privacy'], ...(on('perf') ? [['people', 'People']] : []), ...(on('feedback') ? [['voice', 'Feedback']] : []), ...(on('stock') ? [['stock', `Stock${low.length ? ', ' + low.length + ' low' : ''}`]] : []), ...(on('offers') ? [['offers', 'Offers']] : [])];
+    const T = [['today', 'Today'], ['time', 'Turnaround'], ['acc', 'Accounts'], ['rules', 'Rules and privacy'], ...(on('perf') ? [['people', 'People']] : []), ...(on('feedback') ? [['voice', 'Feedback']] : []), ...(on('stock') ? [['stock', `Stock${low.length ? ', ' + low.length + ' low' : ''}`]] : []), ...(on('offers') ? [['offers', 'Offers']] : [])];
     let h = `<h1 style="margin-bottom:18px">${dl(S.day, {weekday: 'long', day: 'numeric', month: 'long'})}</h1>`; const nav = T.map(([t, l]) => tab(S.ot === t, act('ot', t), l)).join('');
     const mx = Math.max(...SK.map(k => perStaff(k).rev), 1), modes = {}; inv.forEach(i => i.pays.forEach(p => modes[p.m] = (modes[p.m] || 0) + p.amt));
     if (S.ot === 'today') h += `<div class="kp"><div><b class="n">${rs(sales)}</b>Sales so far</div><div><b>${inv.length}</b>Bills closed</div><div><b class="n">${rs(extra)}</b>Added in the chair</div><div><b>${open.length}</b>Visits still open</div></div>
@@ -662,9 +723,11 @@ const R = {
       <div class="sb" style="margin-top:26px"><h2>Sales register</h2><button class="lnk" ${act('copycsv')}>${S.copied ? 'Copied' : 'Copy for the accountant'}</button></div><div class="scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Paid by</th><th class="r">GST</th><th class="r">Total</th></tr></thead><tbody>${inv.slice().reverse().map(i => `<tr><td>${i.order ? i.no : `<button class="lnk" style="padding:0;min-height:0" ${act('deskinv', i.id)}>${i.no}</button>`}</td><td>${esc(i.name)}</td><td>${i.mode}</td><td class="r n">${rs2(i.tot - i.tot / 1.05)}</td><td class="r n">${rs(i.tot)}</td></tr>`).join('')}</tbody></table></div>`; }
     if (S.ot === 'rules') h += `<div class="cols"><div><h2>Who gets a client with no preference</h2><div class="list">${Object.entries(RULES).map(([k, r]) => `<button class="row" ${act('rule', k)}>${tick(S.rule === k)}<span><b>${r[0]}</b><br><small>${r[1]}</small></span></button>`).join('')}</div><p class="s">Founders are only booked by name.</p></div>
       <div><h2>What stylists can see</h2><div class="list">${[['phone', 'Client phone numbers'], ['spend', 'What a client has spent']].map(([k, l]) => `<div class="row"><span class="g1">${l}</span><button class="sw" role="switch" aria-checked="${S.priv[k]}" aria-label="${l}" ${act('priv', k)}></button></div>`).join('')}</div></div></div>
-      <h2 style="margin-top:26px">Who sees what</h2><div class="scroll"><table><thead><tr><th></th><th>Stylist</th><th>Front desk</th><th>Owner</th></tr></thead><tbody>${[['History and care notes', 'Yes', 'Yes', 'Yes'], ['Phone number', S.priv.phone ? 'Yes' : 'No', 'Yes', 'Yes'], ['Client spend', S.priv.spend ? 'Yes' : 'No', 'Bill only', 'Yes'], ['Own revenue and incentive', on('perf') ? 'Own only' : 'No', 'No', 'Everyone'], ['Leaderboard', on('perf') ? 'Places only' : 'No', 'No', 'Everyone'], ['Sales and accounts', 'No', 'No', 'Yes']].map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    if (S.ot === 'people') h += `<div class="scroll"><table><thead><tr><th>Person</th><th>In at</th><th class="r">Clients today</th><th class="r">Revenue today</th><th class="r">Added in chair</th><th class="r">Incentive today</th><th class="r">This month</th>${on('feedback') ? '<th class="r">Rating</th>' : ''}</tr></thead><tbody>${SK.map(k => { const p = perStaff(k); return `<tr><td><span class="row">${av(k, 'sm')}<b>${STAFF[k].n}</b></span></td><td class="n">${STAFF[k].inn}</td><td class="r">${p.n}</td><td class="r n">${rs(p.rev)}</td><td class="r n">${rs(p.ex)}</td><td class="r n">${rs(p.inc)}</td><td class="r n">${rs(MONTH[k] + p.rev)}</td>${on('feedback') ? `<td class="r n">${rating(k)}</td>` : ''}</tr>`; }).join('')}</tbody></table></div><p class="s" style="margin-top:12px">Sample rates: 5% of services, 10% of anything added in the chair or sold.</p>`;
-    if (S.ot === 'voice') h += `<div class="cols"><div><h2>Average rating</h2><div class="bars" style="margin-top:8px">${SK.map(k => `<div><span>${STAFF[k].n}</span><i style="width:${rating(k) / 5 * 100}%"></i><span class="n" style="text-align:right">${rating(k)}</span></div>`).join('')}</div></div><div><h2>New today</h2><div class="list">${S.fb.length ? S.fb.slice().reverse().map(f => `<div><b>${esc(f.n)}</b><p>${STAFF[f.sty].n} ${f.s} of 5, service ${f.v} of 5${f.cafe ? `, café ${f.c} of 5` : ''}</p>${f.note ? `<p>${esc(f.note)}</p>` : ''}${f.s < 4 || f.v < 4 ? '<span class="tag warn">Call this client</span>' : ''}</div>`).join('') : '<p>Nothing yet. Clients are asked when their bill closes.</p>'}</div></div></div>`;
+      <h2 style="margin-top:26px">Who sees what</h2><div class="scroll"><table><thead><tr><th></th><th>Stylist</th><th>Front desk</th><th>Owner</th></tr></thead><tbody>${[['History and care notes', 'Yes', 'Yes', 'Yes'], ['Phone number', S.priv.phone ? 'Yes' : 'No', 'Yes', 'Yes'], ['Client spend', S.priv.spend ? 'Yes' : 'No', 'Bill only', 'Yes'], ['Own revenue and incentive', on('perf') ? 'Own only' : 'No', 'No', 'Everyone'], ['Leaderboard', on('perf') ? 'Places only' : 'No', 'No', 'Everyone'], ['Waiting and turnaround', 'No', 'Yes', 'Yes'], ['Sales and accounts', 'No', 'No', 'Yes']].map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    if (S.ot === 'time') { const f = floor(), d = all(S.day).filter(v => v.log?.started && v.log.fin), a = d.length ? avg(d.map(v => v.log.fin - v.log.started)) : 0, b = d.length ? avg(d.map(booked)) : 0, x = Math.round(a) - Math.round(b);
+      h += `<div class="cols"><section><h2>Average times today</h2>${stepRows()}</section><section>${d.length ? `<div class="card"><h2>In the chair</h2><div class="pair"><span><b class="sc n">${mins(a)}</b><small>Actual</small></span><span><b class="sc n">${mins(b)}</b><small>Booked</small></span></div>${Math.abs(x) <= LEEWAY ? flag('good', x ? `${Math.abs(x)} min ${x > 0 ? 'over' : 'under'} on average` : 'Matches the booked time') : flag('late', `${Math.abs(x)} min ${x > 0 ? 'over' : 'under'} on average`)}</div>` : ''}<h2 style="margin-top:28px">Running late now</h2><div class="list">${lateList(f)}</div></section></div>`; }
+    if (S.ot === 'people') h += `<h2>Goals for ${mon()}</h2><div class="goals">${SK.map(k => { const r = MONTH[k] + perStaff(k).rev, l = GOAL[k] - r; return `<div class="row">${av(k, 'sm')}<div class="g1"><div class="sb"><b>${STAFF[k].n}</b><b class="n">${Math.floor(r / GOAL[k] * 100)}%</b></div>${goalBar(k, r)}<div class="sb"><small class="n">${rs(r)} of ${rs(GOAL[k])}</small>${l > 0 ? `<small class="n">${rs(l)} to go</small>` : flag('good', 'Goal reached')}</div></div></div>`; }).join('')}</div><h2 style="margin-top:32px">Today</h2><div class="scroll"><table><thead><tr><th>Person</th><th>In at</th><th class="r">Clients today</th><th class="r">Revenue today</th><th class="r">Added in chair</th><th class="r">Incentive today</th><th class="r">This month</th>${on('feedback') ? '<th class="r">Rating</th>' : ''}</tr></thead><tbody>${SK.map(k => { const p = perStaff(k); return `<tr><td><span class="row">${av(k, 'sm')}<b>${STAFF[k].n}</b></span></td><td class="n">${STAFF[k].inn}</td><td class="r">${p.n}</td><td class="r n">${rs(p.rev)}</td><td class="r n">${rs(p.ex)}</td><td class="r n">${rs(p.inc)}</td><td class="r n">${rs(MONTH[k] + p.rev)}</td>${on('feedback') ? `<td class="r n">${rating(k)}</td>` : ''}</tr>`; }).join('')}</tbody></table></div><p class="s" style="margin-top:12px">Sample rates: 5% of services, 10% of anything added in the chair or sold.</p>`;
+    if (S.ot === 'voice') h += `<div class="trio">${score('Stylists', crew())}${on('valet') ? score('Valet', care('p')) : ''}${on('cafe') ? score('Café', care('c')) : ''}</div><div class="cols" style="margin-top:28px"><div><h2>By stylist</h2><div class="bars" style="margin-top:8px">${SK.map(k => `<div><span>${STAFF[k].n}</span><i style="width:${rating(k) / 5 * 100}%"></i><span class="n" style="text-align:right">${rating(k)}</span></div>`).join('')}</div></div><div><h2>New today</h2><div class="list">${S.fb.length ? S.fb.slice().reverse().map(f => `<div><b>${esc(f.n)}</b><p>${STAFF[f.sty].n} ${f.s} of 5, service ${f.v} of 5${f.cafe ? `, café ${f.c} of 5` : ''}${f.p ? `, valet ${f.p} of 5` : ''}</p>${f.note ? `<p>${esc(f.note)}</p>` : ''}${f.s < 4 || f.v < 4 || (f.cafe && f.c < 4) || (f.p && f.p < 4) ? '<span class="tag warn">Call this client</span>' : ''}</div>`).join('') : '<p>Nothing yet. Clients are asked when their bill closes.</p>'}</div></div></div>`;
     if (S.ot === 'stock') h += `<div class="scroll"><table><thead><tr><th>Product</th><th>Vendor</th><th class="r">In stock</th><th class="r">Reorder below</th><th class="r"></th></tr></thead><tbody>${PRODUCTS.map(p => { const o = S.pos.some(x => x.id === p.id && x.st === 'sent'); return `<tr><td><span class="row"><span class="pt">${shot(p)}</span><b>${p.n}</b></span></td><td>${VENDORS[p.v]}</td><td class="r">${S.stock[p.id] < p.low ? `<span class="tag warn">${S.stock[p.id]}</span>` : S.stock[p.id]}</td><td class="r">${p.low}</td><td class="r">${o ? 'Ordered' : `<button class="lnk" style="padding:0;min-height:0" ${act('po', p.id)}>Order 12</button>`}</td></tr>`; }).join('')}</tbody></table></div>
       <h2 style="margin-top:26px">Purchase orders</h2><div class="list">${S.pos.length ? S.pos.map((o, i) => `<div class="sb"><span><b>${o.no}</b>, ${VENDORS[o.v]}<br><small>${o.n} × ${o.q}, ${rs(o.cost)}</small></span>${o.st === 'sent' ? `<button class="btn o a" ${act('recv', i)}>Mark received</button>` : '<span class="tag ok">Received, stock updated</span>'}</div>`).join('') : '<p>No open orders.</p>'}</div>`;
     if (S.ot === 'offers') h += `<div class="cols"><div class="st"><h2>Send an offer</h2><label class="fld">Name<input id="ct" value="${esc(S.camp.t)}" autocomplete="off"></label><label class="fld">Amount off the next visit, in rupees<input id="cd" type="number" min="0" max="2000" value="${esc(S.camp.d)}"></label><button class="btn a" ${act('campaign')}>Send on WhatsApp</button>${S.offer ? `<p><span class="tag ok">Sent</span> ${esc(S.offer.t)}, ${S.offer.used ? 'used by ' + esc(first(S.name)) : 'not used yet'}</p>` : ''}</div>
@@ -684,7 +747,7 @@ function deskCard(v) {
   ${t === 'inservice' ? `${v.sample ? '' : `<button class="btn o" ${act('adds', v.id)}>Add to this visit</button>`}<button class="btn o" ${v.items.some(i => i.st === 'ask') ? 'disabled' : ''} ${act('finish', v.id)}>Mark as finished</button>` : ''}
   ${t === 'done' ? `${d > 0 ? `<div class="row" style="gap:6px">${['UPI', 'Card', 'Cash'].map(m => `<button class="chip ${S.pm === m ? 'on' : ''}" ${act('pm', m)}>${m}</button>`).join('')}</div>` : ''}<button class="btn" ${act('bill', v.id)}>${d > 0 ? `Take ${rs(d)} and send invoice` : 'Close and send invoice'}</button>` : ''}
   ${t === 'closed' ? `<button class="btn o" ${act('deskinv', v.id)}>See invoice</button>` : ''}
-  ${v.valet ? `<div class="sb"><span>Valet, ${esc(S.car)}</span><span class="tag">${{asked: 'Expected', parked: 'Bay 3', called: 'Being brought', ready: 'At the door'}[v.valet]}</span></div>` : ''}`;
+  ${v.valet ? `<div class="sb"><span>Valet, ${esc(S.car)}</span><span class="tag">${{asked: 'Expected', parked: 'Bay 3', called: 'Being brought', ready: 'At the door'}[v.valet]}</span></div>` : ''}${timeline(v)}`;
 }
 function staffSheet() {
   const s = S.ss; if (!s) return ''; let x = '';
@@ -731,7 +794,7 @@ function render() {
   let n = fid && document.getElementById(fid); if (!n && fa) n = [...document.querySelectorAll('[data-a]')].find(x => x.dataset.a === fa && vis(x));
   if (n && n !== document.activeElement) { n.focus({preventScroll: true}); if (sel != null && n.setSelectionRange && n.type !== 'number') try { n.setSelectionRange(sel, sel); } catch {} }
   if (tapped && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const w = [...document.querySelectorAll('.sw')].find(x => x.dataset.a === tapped); if (w) { const o = w.getAttribute('aria-checked') === 'true'; w.animate([{transform: `translateX(${o ? -20 : 20}px)`}, {transform: 'none'}], {duration: 200, easing: 'cubic-bezier(.23,1,.32,1)', pseudoElement: '::after'}); } } tapped = null;
-  try { sessionStorage.setItem('jr-mono2', JSON.stringify(S)); } catch {}
+  try { sessionStorage.setItem('jr-mono3', JSON.stringify(S)); } catch {}
 }
 let tt; const go = () => { render(); clearTimeout(tt); if (S.toast || S.ban) tt = setTimeout(() => { S.toast = S.ban = null; $('#toast').className = ''; $('.ban')?.remove(); }, 4500); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.classList.contains('veil')) { A.noSheet(); go(); } return; } tapped = b.dataset.a; const [n, ...a] = b.dataset.a.split('|'); A[n](...a); go(); });
@@ -743,7 +806,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.sheet |
 addEventListener('resize', () => { if (document.activeElement?.tagName !== 'INPUT') render(); });
 const boot = d => { if (d && d.feat && C[d.c]) S = d; render(); };
 window.claude?.hot?.snapshot?.(() => S);
-let saved; try { saved = JSON.parse(sessionStorage.getItem('jr-mono2')); } catch {}
+let saved; try { saved = JSON.parse(sessionStorage.getItem('jr-mono3')); } catch {}
 if (window.claude?.hot?.ready) window.claude.hot.ready(d => boot(d && d.feat ? d : saved)); else boot(saved);
 
 }
